@@ -38,18 +38,15 @@ import {
   INITIAL_ASSESSMENTS,
   INITIAL_ATTENDANCE,
 } from '../data/sdbmsInitialData';
-import { db, auth, googleProvider, handleFirestoreError, OperationType, firebaseConfig, testConnection } from './firebase';
+import { db, auth, googleProvider, firebaseConfig, testConnection } from './firebase';
 import {
   collection,
   doc,
   getDocs,
   getDoc,
   setDoc,
-  updateDoc,
   deleteDoc,
   writeBatch,
-  query,
-  where,
 } from 'firebase/firestore';
 import { signInWithPopup, signOut } from 'firebase/auth';
 
@@ -233,7 +230,7 @@ export const sdbmsApi = {
   // Authentication
   async login(id: string, pass: string): Promise<{ token: string; user: User }> {
     // Sync users from Firestore if available
-    let users: User[] = [];
+    let users: User[];
     try {
       users = await this.getUsers();
     } catch {
@@ -354,9 +351,10 @@ export const sdbmsApi = {
       });
 
       return { token, user: matched };
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Firebase Google sign-in failed:', error);
-      throw new Error(error.message || 'Google authentication with Firebase failed.');
+      const message = error instanceof Error ? error.message : 'Google authentication with Firebase failed.';
+      throw new Error(message, { cause: error });
     }
   },
 
@@ -1944,7 +1942,6 @@ export const sdbmsApi = {
     // Sort descending by date
     history.sort((a, b) => b.date.localeCompare(a.date));
 
-    const totalDays = history.length || 1;
     let presentDays = 0;
     let absentDays = 0;
     let lateDays = 0;

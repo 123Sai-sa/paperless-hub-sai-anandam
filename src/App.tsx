@@ -37,7 +37,6 @@ import {
   WelcomeBannerConfig,
   Lecture,
   Assessment,
-  AssessmentSubmission,
   AcademicSubject,
   ExamTerm,
   AttendanceRecord,
@@ -744,7 +743,7 @@ export const App: React.FC = () => {
                   onAddGrade={handleAddGrade}
                   onDeleteGrade={handleDeleteGrade}
                   onRefreshGrades={handleRefreshGrades}
-                  onOpenAiDiagnostic={(studentName, grade) => {
+                  onOpenAiDiagnostic={() => {
                     setActiveTab('ai-advisor');
                   }}
                 />

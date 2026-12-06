@@ -1,7 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
-  Shield,
-  Lock,
   KeyRound,
   FileText,
   Upload,
@@ -14,10 +12,7 @@ import {
   ExternalLink,
   Download,
   Search,
-  Filter,
   AlertCircle,
-  FileSpreadsheet,
-  FileCode,
   Globe,
   FolderLock,
   ShieldCheck,

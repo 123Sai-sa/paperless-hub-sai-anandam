@@ -3,16 +3,12 @@ import {
   Users,
   GraduationCap,
   CreditCard,
-  ShieldCheck,
   TrendingUp,
   Award,
   AlertTriangle,
   FileText,
-  Clock,
   ArrowUpRight,
   Sparkles,
-  CheckCircle2,
-  Calendar,
   Lock,
   Medal,
   Crown,
@@ -309,9 +305,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     const passedSubjects = scoreEntries.filter((s) => s.score >= s.passMarks);
     const failedSubjects = scoreEntries.filter((s) => s.score < s.passMarks);
 
-    let standingLabel = 'Merit Standing';
-    let standingTone: 'emerald' | 'indigo' | 'amber' | 'rose' = 'indigo';
-    let standingSummary = '';
+    let standingLabel: string;
+    let standingTone: 'emerald' | 'indigo' | 'amber' | 'rose';
+    let standingSummary: string;
 
     if (myGrade.status === 'fail' || myGrade.percentage < 40 || failedSubjects.length > 0) {
       standingLabel = 'Academic Support Needed';

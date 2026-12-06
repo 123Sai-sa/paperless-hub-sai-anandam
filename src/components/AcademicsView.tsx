@@ -5,9 +5,7 @@ import {
   Edit3,
   Download,
   Printer,
-  Sparkles,
   Search,
-  Filter,
   PlusCircle,
   Trash2,
   RefreshCw,
@@ -16,11 +14,8 @@ import {
   AlertCircle,
   GraduationCap,
   Users,
-  TrendingUp,
-  BarChart3,
   X,
   Save,
-  Check,
   Lock,
   Calendar,
   SlidersHorizontal,
@@ -58,7 +53,7 @@ export const AcademicsView: React.FC<AcademicsViewProps> = ({
   onAddGrade,
   onDeleteGrade,
   onRefreshGrades,
-  onOpenAiDiagnostic,
+  onOpenAiDiagnostic: _onOpenAiDiagnostic,
 }) => {
   const isTeacherOrAdmin = ['admin', 'teacher'].includes(currentUser.role);
   const isStudent = currentUser.role === 'student';
@@ -95,14 +90,6 @@ export const AcademicsView: React.FC<AcademicsViewProps> = ({
     }
     return 'Class 10-A';
   }, [currentUser, availableClasses]);
-
-  const buildDefaultScores = (subjectList: AcademicSubject[]): Record<string, number> => {
-    const map: Record<string, number> = {};
-    subjectList.forEach((s) => {
-      map[s.id] = Math.round((s.maxMarks || 100) * 0.8);
-    });
-    return map;
-  };
 
   const [selectedClass, setSelectedClass] = useState<string>(defaultClass);
   const [selectedTerm, setSelectedTerm] = useState(isStudent ? 'ALL' : (examTerms[0]?.id || 'term-half'));
@@ -158,7 +145,6 @@ export const AcademicsView: React.FC<AcademicsViewProps> = ({
   const [newRollNo, setNewRollNo] = useState('');
   const [newClassSec, setNewClassSec] = useState(selectedClass === 'ALL' ? 'Class 10-A' : selectedClass);
   const [newExamTermId, setNewExamTermId] = useState(examTerms[0]?.id || 'term-half');
-  const [newScores, setNewScores] = useState<Record<string, number>>(() => buildDefaultScores(subjects));
   const [recordSubjectEntries, setRecordSubjectEntries] = useState<RecordSubjectEntry[]>(() =>
     buildRecordSubjectEntries(subjects)
   );
@@ -243,9 +229,6 @@ export const AcademicsView: React.FC<AcademicsViewProps> = ({
         .replace(/\b\w/g, (c) => c.toUpperCase());
     return { name, maxMarks: 100, passMarks: 40 };
   };
-
-  const getSubjectDisplayName = (subKey: string, gradeObj?: StudentGrade | null): string =>
-    getSubjectMeta(subKey, gradeObj).name;
 
   const getTermDisplayName = (termId?: string): string => {
     if (!termId || termId === 'ALL') return 'All Exam Terms';
@@ -585,7 +568,6 @@ export const AcademicsView: React.FC<AcademicsViewProps> = ({
     setSubjectFormError(null);
     try {
       const saved = await onSaveSubjects(valid);
-      setNewScores(buildDefaultScores(saved));
       setRecordSubjectEntries(buildRecordSubjectEntries(saved));
       setIsSubjectModalOpen(false);
       setSyncNotice(`✅ Saved ${saved.length} institutional subjects and updated Gradebook totals in Cloud Firestore DB.`);
@@ -984,7 +966,6 @@ export const AcademicsView: React.FC<AcademicsViewProps> = ({
                 onClick={() => {
                   setNewClassSec(selectedClass === 'ALL' ? 'Class 10-A' : selectedClass);
                   setNewExamTermId(selectedTerm !== 'ALL' ? selectedTerm : (examTerms[0]?.id || 'term-half'));
-                  setNewScores(buildDefaultScores(subjects));
                   setRecordSubjectEntries(buildRecordSubjectEntries(subjects));
                   setRecNewSubName('');
                   setRecNewSubMax(100);

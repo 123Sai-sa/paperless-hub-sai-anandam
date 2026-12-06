@@ -3,12 +3,6 @@ import {
   Calendar as CalendarIcon,
   PlusCircle,
   Clock,
-  MapPin,
-  Tag,
-  ChevronLeft,
-  ChevronRight,
-  BookOpen,
-  Award,
 } from 'lucide-react';
 import { CalendarEvent, User } from '../types';
 
@@ -23,7 +17,6 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   currentUser,
   onAddEvent,
 }) => {
-  const [currentMonth, setCurrentMonth] = useState(new Date(2026, 9, 1)); // October 2026
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   // Form State

@@ -5,12 +5,10 @@ import {
   Save,
   RotateCcw,
   Bell,
-  Lock,
   Database,
   CheckCircle2,
   Sun,
   Moon,
-  AlertTriangle,
 } from 'lucide-react';
 import { WelcomeBannerConfig, User } from '../types';
 import { sdbmsApi } from '../services/api';
@@ -30,7 +28,7 @@ export const SecOpsSettingsView: React.FC<SecOpsSettingsViewProps> = ({
   welcomeBanner,
   onUpdateWelcomeBanner,
   onResetDatabase,
-  currentUser,
+  currentUser: _currentUser,
   theme = 'dark',
   onSetTheme,
   onToggleTheme,

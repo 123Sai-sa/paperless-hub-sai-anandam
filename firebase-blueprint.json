@@ -8,19 +8,23 @@
         "id": { "type": "string", "maxLength": 128 },
         "username": { "type": "string", "maxLength": 64 },
         "fullName": { "type": "string", "maxLength": 128 },
-        "role": { "type": "string", "enum": ["admin", "teacher", "student", "parent", "accountant"] },
+        "role": { "type": "string", "enum": ["admin", "teacher", "student", "accountant"] },
         "email": { "type": "string", "format": "email", "maxLength": 128 },
         "phone": { "type": "string", "maxLength": 32 },
         "classSec": { "type": "string", "maxLength": 32 },
         "rollNo": { "type": "string", "maxLength": 32 },
         "apaarId": { "type": "string", "maxLength": 32 },
         "penId": { "type": "string", "maxLength": 32 },
+        "avatar": { "type": "string", "maxLength": 500 },
         "status": { "type": "string", "enum": ["active", "suspended"] },
         "twoFactorEnabled": { "type": "boolean" },
         "lastLogin": { "type": "string", "format": "date-time" },
         "createdAt": { "type": "string", "format": "date-time" },
+        "gdprConsentDate": { "type": "string", "format": "date-time" },
         "password": { "type": "string", "maxLength": 128 },
-        "themePreference": { "type": "string", "enum": ["dark", "light"] }
+        "themePreference": { "type": "string", "enum": ["dark", "light"] },
+        "badges": { "type": "array" },
+        "rank": { "type": "number" }
       },
       "required": ["id", "username", "fullName", "role", "email", "status"]
     },
@@ -35,12 +39,15 @@
         "rollNo": { "type": "string", "maxLength": 32 },
         "classSec": { "type": "string", "maxLength": 32 },
         "examTermId": { "type": "string", "maxLength": 64 },
+        "scores": { "type": "object" },
+        "subjectMeta": { "type": "object" },
         "totalMarks": { "type": "number" },
         "maxPossible": { "type": "number" },
         "percentage": { "type": "number" },
         "gpa": { "type": "number" },
         "grade": { "type": "string", "maxLength": 8 },
         "status": { "type": "string", "enum": ["pass", "fail"] },
+        "rank": { "type": "number" },
         "remarks": { "type": "string", "maxLength": 500 },
         "lastUpdated": { "type": "string", "format": "date-time" }
       },
@@ -56,15 +63,14 @@
         "studentId": { "type": "string", "maxLength": 128 },
         "studentName": { "type": "string", "maxLength": 128 },
         "classSec": { "type": "string", "maxLength": 32 },
-        "rollNo": { "type": "string", "maxLength": 32 },
-        "feeCategory": { "type": "string", "maxLength": 64 },
+        "category": { "type": "string", "maxLength": 64 },
         "amount": { "type": "number" },
-        "term": { "type": "string", "maxLength": 64 },
-        "paymentMode": { "type": "string", "maxLength": 32 },
-        "transactionReference": { "type": "string", "maxLength": 64 },
-        "status": { "type": "string", "enum": ["verified", "pending", "flagged"] },
+        "paymentMethod": { "type": "string", "maxLength": 64 },
         "date": { "type": "string", "format": "date-time" },
-        "verificationHash": { "type": "string", "maxLength": 128 }
+        "status": { "type": "string", "enum": ["verified", "pending", "flagged"] },
+        "verificationHash": { "type": "string", "maxLength": 128 },
+        "cashierName": { "type": "string", "maxLength": 128 },
+        "notes": { "type": "string", "maxLength": 500 }
       },
       "required": ["id", "receiptNo", "studentId", "amount", "status", "date"]
     },
@@ -76,15 +82,13 @@
         "id": { "type": "string", "maxLength": 128 },
         "title": { "type": "string", "maxLength": 200 },
         "content": { "type": "string", "maxLength": 5000 },
-        "category": { "type": "string", "maxLength": 64 },
-        "priority": { "type": "string", "enum": ["high", "medium", "low"] },
-        "targetAudience": { "type": "string", "maxLength": 64 },
-        "authorId": { "type": "string", "maxLength": 128 },
-        "authorName": { "type": "string", "maxLength": 128 },
-        "authorRole": { "type": "string", "maxLength": 32 },
+        "author": { "type": "string", "maxLength": 128 },
+        "role": { "type": "string", "enum": ["admin", "teacher", "student", "accountant"] },
+        "targetAudience": { "type": "string", "enum": ["all", "students", "teachers"] },
+        "priority": { "type": "string", "enum": ["critical", "academic", "urgent", "general"] },
         "timestamp": { "type": "string", "format": "date-time" },
-        "isUrgent": { "type": "boolean" },
-        "readCount": { "type": "number" }
+        "readCount": { "type": "number" },
+        "attachments": { "type": "array" }
       },
       "required": ["id", "title", "content", "priority", "timestamp"]
     },
@@ -112,12 +116,9 @@
       "properties": {
         "id": { "type": "string", "maxLength": 128 },
         "title": { "type": "string", "maxLength": 200 },
-        "date": { "type": "string", "maxLength": 32 },
-        "endDate": { "type": "string", "maxLength": 32 },
-        "category": { "type": "string", "maxLength": 64 },
         "description": { "type": "string", "maxLength": 1000 },
-        "targetAudience": { "type": "string", "maxLength": 64 },
-        "isHoliday": { "type": "boolean" }
+        "date": { "type": "string", "maxLength": 32 },
+        "category": { "type": "string", "enum": ["exam", "holiday", "event", "deadline"] }
       },
       "required": ["id", "title", "date", "category"]
     },
@@ -129,13 +130,13 @@
         "id": { "type": "string", "maxLength": 128 },
         "name": { "type": "string", "maxLength": 128 },
         "description": { "type": "string", "maxLength": 500 },
-        "type": { "type": "string", "maxLength": 32 },
-        "createdBy": { "type": "string", "maxLength": 128 },
-        "memberCount": { "type": "number" },
-        "lastMessage": { "type": "string", "maxLength": 200 },
-        "lastActivity": { "type": "string", "maxLength": 64 }
+        "memberRoles": { "type": "array" },
+        "classSec": { "type": "string", "maxLength": 32 },
+        "membersCount": { "type": "number" },
+        "unreadCount": { "type": "number" },
+        "lastMessage": { "type": "string", "maxLength": 200 }
       },
-      "required": ["id", "name", "type"]
+      "required": ["id", "name", "memberRoles"]
     },
     "ChatMessage": {
       "title": "ChatMessage",
@@ -147,9 +148,9 @@
         "senderId": { "type": "string", "maxLength": 128 },
         "senderName": { "type": "string", "maxLength": 128 },
         "senderRole": { "type": "string", "maxLength": 32 },
+        "role": { "type": "string", "maxLength": 32 },
         "text": { "type": "string", "maxLength": 2000 },
-        "timestamp": { "type": "string", "format": "date-time" },
-        "verified": { "type": "boolean" }
+        "timestamp": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "groupId", "senderId", "senderName", "text", "timestamp"]
     },
@@ -161,20 +162,22 @@
         "id": { "type": "string", "maxLength": 128 },
         "title": { "type": "string", "maxLength": 200 },
         "subject": { "type": "string", "maxLength": 64 },
-        "gradeClass": { "type": "string", "maxLength": 32 },
         "classSec": { "type": "string", "maxLength": 32 },
         "teacherId": { "type": "string", "maxLength": 128 },
         "teacherName": { "type": "string", "maxLength": 128 },
-        "description": { "type": "string", "maxLength": 2000 },
+        "date": { "type": "string", "maxLength": 32 },
+        "duration": { "type": "string", "maxLength": 32 },
+        "recordingType": { "type": "string", "enum": ["video", "live", "presentation", "audio"] },
         "videoUrl": { "type": "string", "maxLength": 500 },
         "youtubeUrl": { "type": "string", "maxLength": 500 },
-        "durationMinutes": { "type": "number" },
-        "notesPdfUrl": { "type": "string", "maxLength": 500 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "keyPoints": { "type": "array" },
+        "resources": { "type": "array" },
+        "completedBy": { "type": "array" },
         "aiAnalysis": { "type": "object" },
-        "quiz": { "type": "object" },
-        "createdAt": { "type": "string", "format": "date-time" }
+        "status": { "type": "string", "enum": ["published", "draft"] }
       },
-      "required": ["id", "title", "subject", "gradeClass", "teacherName", "createdAt"]
+      "required": ["id", "title", "subject", "classSec", "teacherName", "status"]
     },
     "Assessment": {
       "title": "Assessment",
@@ -184,16 +187,22 @@
         "id": { "type": "string", "maxLength": 128 },
         "title": { "type": "string", "maxLength": 200 },
         "subject": { "type": "string", "maxLength": 64 },
-        "gradeClass": { "type": "string", "maxLength": 32 },
+        "classSec": { "type": "string", "maxLength": 32 },
         "teacherId": { "type": "string", "maxLength": 128 },
         "teacherName": { "type": "string", "maxLength": 128 },
-        "maxScore": { "type": "number" },
-        "passScore": { "type": "number" },
+        "type": { "type": "string", "enum": ["assignment", "quiz", "test", "project"] },
+        "totalMarks": { "type": "number" },
+        "passMarks": { "type": "number" },
         "dueDate": { "type": "string", "maxLength": 32 },
+        "assignedDate": { "type": "string", "maxLength": 32 },
         "description": { "type": "string", "maxLength": 2000 },
-        "createdAt": { "type": "string", "format": "date-time" }
+        "instructions": { "type": "array" },
+        "attachments": { "type": "array" },
+        "questions": { "type": "array" },
+        "submissions": { "type": "array" },
+        "status": { "type": "string", "enum": ["active", "closed", "draft"] }
       },
-      "required": ["id", "title", "subject", "gradeClass", "maxScore", "dueDate"]
+      "required": ["id", "title", "subject", "classSec", "totalMarks", "dueDate", "status"]
     },
     "VaultCredential": {
       "title": "VaultCredential",
@@ -204,13 +213,13 @@
         "userId": { "type": "string", "maxLength": 128 },
         "siteName": { "type": "string", "maxLength": 128 },
         "siteUrl": { "type": "string", "maxLength": 500 },
-        "loginIdentifier": { "type": "string", "maxLength": 128 },
+        "loginId": { "type": "string", "maxLength": 128 },
         "password": { "type": "string", "maxLength": 256 },
-        "notes": { "type": "string", "maxLength": 1000 },
         "category": { "type": "string", "maxLength": 64 },
-        "lastUpdated": { "type": "string", "format": "date-time" }
+        "notes": { "type": "string", "maxLength": 1000 },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["id", "userId", "siteName", "loginIdentifier", "password"]
+      "required": ["id", "userId", "siteName", "loginId", "password"]
     },
     "VaultDocument": {
       "title": "VaultDocument",
@@ -223,8 +232,8 @@
         "category": { "type": "string", "maxLength": 64 },
         "fileName": { "type": "string", "maxLength": 256 },
         "fileSize": { "type": "string", "maxLength": 32 },
-        "fileType": { "type": "string", "maxLength": 64 },
-        "fileData": { "type": "string", "maxLength": 2000000 },
+        "fileType": { "type": "string", "maxLength": 128 },
+        "fileData": { "type": "string", "maxLength": 950000 },
         "uploadDate": { "type": "string", "format": "date-time" },
         "notes": { "type": "string", "maxLength": 1000 }
       },
@@ -259,7 +268,7 @@
   "firestore": {
     "/users/{userId}": {
       "schema": { "$ref": "#/entities/User" },
-      "description": "Registered faculty, student, admin, and parent user profiles"
+      "description": "Registered faculty, student, admin, and bursar user profiles"
     },
     "/grades/{gradeId}": {
       "schema": { "$ref": "#/entities/StudentGrade" },

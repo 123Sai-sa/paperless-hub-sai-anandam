@@ -2,13 +2,7 @@ import React, { useState } from 'react';
 import {
   BrainCircuit,
   Sparkles,
-  Send,
-  UserCheck,
-  CheckCircle2,
-  BookOpen,
-  ArrowRight,
   Loader2,
-  Download,
 } from 'lucide-react';
 import { StudentGrade, User } from '../types';
 import { sdbmsApi } from '../services/api';

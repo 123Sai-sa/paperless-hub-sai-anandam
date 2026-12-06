@@ -10,14 +10,20 @@ const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 const isProduction =
   process.env.NODE_ENV === 'production' ||
+  Boolean(process.env.K_SERVICE) ||
+  process.env.npm_lifecycle_event === 'start' ||
   path.basename(typeof __filename !== 'undefined' ? __filename : '') === 'server.cjs';
+
+function getErrorMessage(err: unknown, fallback = 'Internal server error'): string {
+  return err instanceof Error ? err.message : fallback;
+}
 
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
 app.use(express.json({ limit: '10mb' }));
 
 // Baseline HTTP security headers (iframe-compatible)
-app.use((req, res, next) => {
+app.use((_req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
@@ -39,7 +45,7 @@ function getGeminiClient(): GoogleGenAI | null {
 }
 
 // Health check endpoint
-app.get('/api/health', (req, res) => {
+app.get('/api/health', (_req, res) => {
   res.json({
     status: 'ok',
     environment: isProduction ? 'production' : 'development',
@@ -106,8 +112,8 @@ Return ONLY valid JSON with this exact schema:
           const parsed = JSON.parse(text);
           return res.json({ success: true, data: parsed, source: 'gemini' });
         }
-      } catch (err: any) {
-        console.warn('Gemini API call failed, falling back to local digitizer:', err.message);
+      } catch (err: unknown) {
+        console.warn('Gemini API call failed, falling back to local digitizer:', getErrorMessage(err));
       }
     }
 
@@ -150,8 +156,8 @@ Return ONLY valid JSON with this exact schema:
       },
       source: 'local-heuristic',
     });
-  } catch (error: any) {
-    res.status(500).json({ error: error.message || 'Internal server error' });
+  } catch (error: unknown) {
+    res.status(500).json({ error: getErrorMessage(error, 'Internal server error') });
   }
 });
 
@@ -193,8 +199,8 @@ Generate an academic diagnostic in valid JSON with this exact schema:
           const parsed = JSON.parse(response.text);
           return res.json({ success: true, data: parsed, source: 'gemini' });
         }
-      } catch (err: any) {
-        console.warn('Gemini student analysis failed:', err.message);
+      } catch (err: unknown) {
+        console.warn('Gemini student analysis failed:', getErrorMessage(err));
       }
     }
 
@@ -218,8 +224,8 @@ Generate an academic diagnostic in valid JSON with this exact schema:
       },
       source: 'local-heuristic'
     });
-  } catch (error: any) {
-    res.status(500).json({ error: error.message || 'Diagnostic failed' });
+  } catch (error: unknown) {
+    res.status(500).json({ error: getErrorMessage(error, 'Diagnostic failed') });
   }
 });
 
@@ -245,8 +251,8 @@ Provide a concise, encouraging, and actionable response (formatted in clean mark
         if (response.text) {
           return res.json({ success: true, text: response.text, source: 'gemini' });
         }
-      } catch (err: any) {
-        console.warn('Gemini advisor failed:', err.message);
+      } catch (err: unknown) {
+        console.warn('Gemini advisor failed:', getErrorMessage(err));
       }
     }
 
@@ -255,8 +261,8 @@ Provide a concise, encouraging, and actionable response (formatted in clean mark
       text: `### Strategic Recommendations:\n\n- **Structured Pacing**: Allocate 45-minute focused blocks followed by a 10-minute conceptual review.\n- **Zero-Paper Revision**: Leverage the digital academic matrix and online practice materials to track mistake logs electronically.\n- **Subject Balancing**: Dedicate earlier study sessions to high-friction numerical or scientific concepts before moving to review tasks.\n- **Faculty Consultation**: Utilize digital office hours to clarify edge cases and derivation proofs.`,
       source: 'local-heuristic'
     });
-  } catch (error: any) {
-    res.status(500).json({ error: error.message || 'Advisor request failed' });
+  } catch (error: unknown) {
+    res.status(500).json({ error: getErrorMessage(error, 'Advisor request failed') });
   }
 });
 
@@ -303,8 +309,8 @@ Return ONLY JSON with this format:
           const parsed = JSON.parse(response.text);
           return res.json({ success: true, data: parsed, source: 'gemini' });
         }
-      } catch (e: any) {
-        console.warn('Gemini audit failed, using fallback:', e.message);
+      } catch (e: unknown) {
+        console.warn('Gemini audit failed, using fallback:', getErrorMessage(e));
       }
     }
 
@@ -360,8 +366,8 @@ Return ONLY JSON with this format:
       },
       source: 'local-heuristic',
     });
-  } catch (err: any) {
-    res.status(500).json({ error: err.message || 'Audit computation failed' });
+  } catch (err: unknown) {
+    res.status(500).json({ error: getErrorMessage(err, 'Audit computation failed') });
   }
 });
 
@@ -433,7 +439,7 @@ Tasks:
    - Make questions age-appropriate for ${classSec || 'school students'} and avoid trivial "all of the above" options.`;
 
     const response = await ai.models.generateContent({
-      model: 'gemini-4-hydrogen',
+      model: 'gemini-2.5-flash',
       contents: [
         {
           fileData: {
@@ -518,23 +524,23 @@ Tasks:
     return res.json({
       success: true,
       source: 'gemini',
-      model: 'gemini-4-hydrogen',
+      model: 'gemini-2.5-flash',
       canonicalYoutubeUrl,
       data: {
         videoSummary: String(parsed.videoSummary || '').trim(),
         keyConcepts: Array.isArray(parsed.keyConcepts)
-          ? parsed.keyConcepts.map((c: any) => String(c).trim()).filter(Boolean)
+          ? parsed.keyConcepts.map((c: unknown) => String(c).trim()).filter(Boolean)
           : [],
         topicsCovered: Array.isArray(parsed.topicsCovered)
-          ? parsed.topicsCovered.map((t: any) => String(t).trim()).filter(Boolean)
+          ? parsed.topicsCovered.map((t: unknown) => String(t).trim()).filter(Boolean)
           : [],
         questions: normalizedQuestions,
         analyzedAt: new Date().toISOString(),
       },
     });
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error('Gemini analyze-lecture-video error:', err);
-    const message = err?.message || 'Failed to analyze YouTube video with Gemini AI.';
+    const message = getErrorMessage(err, 'Failed to analyze YouTube video with Gemini AI.');
     const status =
       message.includes('API key') || message.includes('PERMISSION_DENIED')
         ? 403
@@ -593,7 +599,7 @@ async function startServer() {
       })
     );
 
-    app.get('*', (req, res) => {
+    app.get('*', (_req, res) => {
       if (!fs.existsSync(indexHtmlPath)) {
         return res.status(503).send('Application build not found. Run "npm run build" before starting production server.');
       }

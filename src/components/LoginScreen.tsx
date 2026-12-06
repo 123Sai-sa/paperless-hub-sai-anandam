@@ -6,21 +6,14 @@ import {
   UserCheck,
   ArrowRight,
   AlertCircle,
-  KeyRound,
-  GraduationCap,
-  Sparkles,
-  Database,
-  Building2,
   Sun,
   Moon,
-  UserPlus,
   Eye,
   EyeOff,
   Check,
-  BookOpen,
   RefreshCw,
 } from 'lucide-react';
-import { User, UserRole } from '../types';
+import { User } from '../types';
 import { sdbmsApi } from '../services/api';
 
 interface LoginScreenProps {
@@ -34,9 +27,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   theme = 'dark',
   onToggleTheme,
 }) => {
-  // Mode: Sign In vs New Registration
-  const [isRegisterMode, setIsRegisterMode] = useState(false);
-
   // Sign In State
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -89,21 +79,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
     !captchaEnabled ||
     captchaInput.trim().toUpperCase() === captchaChallenge.answer.toUpperCase();
 
-  // Registration State
-  const [regFullName, setRegFullName] = useState('');
-  const [regUsername, setRegUsername] = useState('');
-  const [regRole, setRegRole] = useState<UserRole>('student');
-  const [regEmail, setRegEmail] = useState('');
-  const [regPhone, setRegPhone] = useState('');
-  const [regClassSec, setRegClassSec] = useState('Class 10-A');
-  const [regRollNo, setRegRollNo] = useState('');
-  const [regApaarId, setRegApaarId] = useState('');
-  const [regPenId, setRegPenId] = useState('');
-  const [regPassword, setRegPassword] = useState('');
-  const [regConfirmPassword, setRegConfirmPassword] = useState('');
-  const [showRegPassword, setShowRegPassword] = useState(false);
-  const [regSuccess, setRegSuccess] = useState<string | null>(null);
-
   // Time-aware greeting
   const hour = new Date().getHours();
   const greeting =
@@ -112,61 +87,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       : hour < 17
       ? '☀️ Good Afternoon'
       : '🌙 Good Evening';
-
-  const handleGenerateStrongPassword = () => {
-    const prefixes = ['Sai', 'Anandam', 'Dharma', 'Prasanthi', 'Vidya', 'Sathya'];
-    const p = prefixes[Math.floor(Math.random() * prefixes.length)];
-    const n = Math.floor(1000 + Math.random() * 9000);
-    const pass = `${p}#${n}!`;
-    setRegPassword(pass);
-    setRegConfirmPassword(pass);
-  };
-
-  const handleRegisterSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-    setRegSuccess(null);
-
-    if (!regFullName.trim() || !regUsername.trim() || !regEmail.trim()) {
-      setError('Please provide Full Legal Name, Login Username, and Email.');
-      return;
-    }
-
-    if (!regPassword || regPassword.length < 4) {
-      setError('Password must be at least 4 characters long.');
-      return;
-    }
-
-    if (regPassword !== regConfirmPassword) {
-      setError('Password and Confirm Password do not match.');
-      return;
-    }
-
-    setLoading(true);
-    try {
-      const { user } = await sdbmsApi.registerUser({
-        fullName: regFullName.trim(),
-        username: regUsername.trim(),
-        role: regRole,
-        email: regEmail.trim(),
-        password: regPassword.trim(),
-        phone: regPhone.trim() || undefined,
-        classSec: regRole === 'student' || regRole === 'teacher' ? regClassSec : undefined,
-        rollNo: regRole === 'student' ? regRollNo.trim() : undefined,
-        apaarId: regRole === 'student' ? regApaarId.trim() : undefined,
-        penId: regRole === 'student' ? regPenId.trim() : undefined,
-      });
-
-      setRegSuccess(`Registration successful for ${user.fullName} (${user.role.toUpperCase()})! Initializing portal...`);
-      setTimeout(() => {
-        onLoginSuccess(user);
-      }, 900);
-    } catch (err: any) {
-      setError(err.message || 'Registration failed. Please check inputs.');
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -516,271 +436,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               </div>
             </div>
           </form>
-          {false && (
-            <form onSubmit={handleRegisterSubmit} className="space-y-4">
-              <div>
-                <span className="text-[10px] font-bold uppercase tracking-widest text-indigo-400 bg-indigo-500/15 border border-indigo-500/30 px-3 py-1 rounded-full inline-block mb-2 select-none">
-                  Institutional Register
-                </span>
-                <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
-                  Register Institutional Account
-                </h2>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  Register as Student, Faculty, Administrator, Parent, or Bursar.
-                </p>
-              </div>
-
-              {error && (
-                <div className="bg-rose-950/40 border border-rose-800/60 p-3 rounded-xl flex items-start gap-2.5 text-xs text-rose-300 font-sans leading-normal">
-                  <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
-                  <p>{error}</p>
-                </div>
-              )}
-
-              {regSuccess && (
-                <div className="bg-emerald-950/50 border border-emerald-800/60 p-3 rounded-xl flex items-start gap-2.5 text-xs text-emerald-300 font-sans leading-normal">
-                  <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                  <p>{regSuccess}</p>
-                </div>
-              )}
-
-              {/* Role Selection Bar */}
-              <div>
-                <label className="block text-[11px] font-bold text-slate-300 uppercase tracking-wider mb-1.5">
-                  Select Institutional Role / Register
-                </label>
-                <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5 bg-slate-900/80 p-1 rounded-xl border border-slate-800">
-                  {(
-                    [
-                      { role: 'student' as UserRole, label: 'Student' },
-                      { role: 'teacher' as UserRole, label: 'Teacher' },
-                      { role: 'admin' as UserRole, label: 'Admin' },
-                      { role: 'parent' as UserRole, label: 'Parent' },
-                      { role: 'accountant' as UserRole, label: 'Bursar' },
-                    ] as const
-                  ).map((item) => (
-                    <button
-                      key={item.role}
-                      type="button"
-                      onClick={() => setRegRole(item.role)}
-                      className={`py-1.5 px-2 rounded-lg text-xs font-bold transition cursor-pointer text-center ${
-                        regRole === item.role
-                          ? 'bg-indigo-600 text-white shadow-sm'
-                          : 'text-slate-400 hover:text-white hover:bg-slate-800'
-                      }`}
-                    >
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Full Name & Username */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">
-                    Full Legal Name
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. Rajesh Kumar"
-                    value={regFullName}
-                    onChange={(e) => setRegFullName(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-slate-900/70 border border-slate-800 rounded-xl text-white placeholder-slate-500 text-xs outline-none focus:border-indigo-500 font-sans"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">
-                    Desired Login Username
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. rajesh_kumar"
-                    value={regUsername}
-                    onChange={(e) => setRegUsername(e.target.value.toLowerCase().replace(/\s+/g, '_'))}
-                    className="w-full px-3.5 py-2.5 bg-slate-900/70 border border-slate-800 rounded-xl text-white placeholder-slate-500 text-xs font-mono outline-none focus:border-indigo-500"
-                  />
-                </div>
-              </div>
-
-              {/* Official Email & Phone */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">
-                    Institutional / Personal Email
-                  </label>
-                  <input
-                    type="email"
-                    required
-                    placeholder="user@sdbms.sai.edu"
-                    value={regEmail}
-                    onChange={(e) => setRegEmail(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-slate-900/70 border border-slate-800 rounded-xl text-white placeholder-slate-500 text-xs outline-none focus:border-indigo-500 font-sans"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">
-                    Contact Phone
-                  </label>
-                  <input
-                    type="tel"
-                    placeholder="+91 98450 ..."
-                    value={regPhone}
-                    onChange={(e) => setRegPhone(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-slate-900/70 border border-slate-800 rounded-xl text-white placeholder-slate-500 text-xs outline-none focus:border-indigo-500 font-sans"
-                  />
-                </div>
-              </div>
-
-              {/* Student / Teacher Specific Fields */}
-              {(regRole === 'student' || regRole === 'teacher') && (
-                <div className="p-3 bg-slate-900/60 rounded-xl border border-slate-800 space-y-2.5 text-xs">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    <div>
-                      <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">
-                        Class & Section
-                      </label>
-                      <select
-                        value={regClassSec}
-                        onChange={(e) => setRegClassSec(e.target.value)}
-                        className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-white text-xs outline-none focus:border-indigo-500"
-                      >
-                        <option value="Class 10-A">Class 10-A</option>
-                        <option value="Class 10-B">Class 10-B</option>
-                        <option value="Class 9-A">Class 9-A</option>
-                        <option value="Class 9-B">Class 9-B</option>
-                        <option value="Class 11-Science">Class 11-Science</option>
-                        <option value="Class 12-Science">Class 12-Science</option>
-                        <option value="Class 11-Commerce">Class 11-Commerce</option>
-                        <option value="Class 12-Commerce">Class 12-Commerce</option>
-                      </select>
-                    </div>
-
-                    {regRole === 'student' && (
-                      <div>
-                        <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">
-                          Class Roll Number
-                        </label>
-                        <input
-                          type="text"
-                          placeholder="e.g. 10A-25"
-                          value={regRollNo}
-                          onChange={(e) => setRegRollNo(e.target.value)}
-                          className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-white text-xs font-mono outline-none focus:border-indigo-500"
-                        />
-                      </div>
-                    )}
-                  </div>
-
-                  {regRole === 'student' && (
-                    <div className="grid grid-cols-2 gap-2.5">
-                      <div>
-                        <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">
-                          APAAR ID (Optional)
-                        </label>
-                        <input
-                          type="text"
-                          placeholder="9021-..."
-                          value={regApaarId}
-                          onChange={(e) => setRegApaarId(e.target.value)}
-                          className="w-full px-2.5 py-1.5 bg-slate-950 border border-slate-800 rounded-lg text-white text-[11px] font-mono outline-none"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">
-                          PEN Number (Optional)
-                        </label>
-                        <input
-                          type="text"
-                          placeholder="PEN-KA-..."
-                          value={regPenId}
-                          onChange={(e) => setRegPenId(e.target.value)}
-                          className="w-full px-2.5 py-1.5 bg-slate-950 border border-slate-800 rounded-lg text-white text-[11px] font-mono outline-none"
-                        />
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Password & Confirm */}
-              <div className="p-3 bg-slate-900/60 rounded-xl border border-slate-800 space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <label className="block text-[11px] font-bold text-amber-300 uppercase tracking-wider">
-                    Create Account Password
-                  </label>
-                  <button
-                    type="button"
-                    onClick={handleGenerateStrongPassword}
-                    className="text-[10px] font-bold text-indigo-400 hover:text-indigo-300 flex items-center gap-1 cursor-pointer"
-                  >
-                    <Sparkles className="w-3 h-3" />
-                    <span>Generate Strong</span>
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <div className="relative">
-                    <input
-                      type={showRegPassword ? 'text' : 'password'}
-                      required
-                      placeholder="Password (min 4 chars)"
-                      value={regPassword}
-                      onChange={(e) => setRegPassword(e.target.value)}
-                      className="w-full pl-3 pr-9 py-2 bg-slate-950 border border-slate-800 rounded-lg text-white text-xs font-mono outline-none focus:border-indigo-500"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowRegPassword(!showRegPassword)}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 cursor-pointer"
-                    >
-                      {showRegPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                    </button>
-                  </div>
-
-                  <div>
-                    <input
-                      type={showRegPassword ? 'text' : 'password'}
-                      required
-                      placeholder="Confirm password"
-                      value={regConfirmPassword}
-                      onChange={(e) => setRegConfirmPassword(e.target.value)}
-                      className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-white text-xs font-mono outline-none focus:border-indigo-500"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full py-3 text-xs sm:text-sm font-bold text-white bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-indigo-400 rounded-xl active:scale-[0.99] transition duration-200 shadow-lg shadow-indigo-600/30 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
-              >
-                {loading ? (
-                  <span>Registering Account in Cloud Database...</span>
-                ) : (
-                  <>
-                    <Check className="w-4 h-4" />
-                    <span>Complete Registration & Enter Portal</span>
-                  </>
-                )}
-              </button>
-
-              <div className="text-center pt-1">
-                <button
-                  type="button"
-                  onClick={() => setIsRegisterMode(false)}
-                  className="text-xs text-slate-400 hover:text-white font-medium cursor-pointer transition"
-                >
-                  Already registered? <span className="text-amber-400 font-semibold">Sign In here</span>
-                </button>
-              </div>
-            </form>
-          )}
 
           {/* Institutional Access Info Card */}
           <div className="mt-6 pt-4 border-t border-slate-800/80 shrink-0">

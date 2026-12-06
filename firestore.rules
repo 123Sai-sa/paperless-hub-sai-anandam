@@ -1,111 +1,422 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Default Deny Fallback
+    // Global default-deny safety net
     match /{document=**} {
       allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
     }
 
     function isSignedIn() {
       return request.auth != null;
     }
 
-    function isSuperAdmin() {
-      return isSignedIn() && (
-        request.auth.token.email == 'saianandam05@gmail.com'
-      );
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
     }
 
     function isValidId(id) {
-      return id is string && id.size() > 0 && id.size() <= 128;
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
-    // Institutional User Profiles
+    function isSuperAdmin() {
+      return isVerified() && request.auth.token.email == 'saianandam05@gmail.com';
+    }
+
+    function hasRole(roleName) {
+      return isVerified() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == roleName;
+    }
+
+    function isAdmin() {
+      return isSuperAdmin() || hasRole('admin');
+    }
+
+    function isStaff() {
+      return isAdmin() || hasRole('teacher');
+    }
+
+    function isFinanceOrAdmin() {
+      return isAdmin() || hasRole('accountant');
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['id', 'username', 'fullName', 'role', 'email', 'status']) &&
+        data.keys().hasOnly([
+          'id', 'username', 'fullName', 'role', 'email', 'phone', 'classSec',
+          'rollNo', 'apaarId', 'penId', 'avatar', 'status', 'twoFactorEnabled',
+          'lastLogin', 'createdAt', 'gdprConsentDate', 'password', 'themePreference',
+          'badges', 'rank'
+        ]) &&
+        data.id is string && data.id.size() > 0 && data.id.size() <= 128 &&
+        data.username is string && data.username.size() > 0 && data.username.size() <= 64 &&
+        data.fullName is string && data.fullName.size() > 0 && data.fullName.size() <= 128 &&
+        data.role in ['admin', 'teacher', 'student', 'accountant'] &&
+        data.email is string && data.email.size() > 0 && data.email.size() <= 128 &&
+        data.status in ['active', 'suspended'];
+    }
+
+    function isValidStudentGrade(data) {
+      return data.keys().hasAll(['id', 'studentId', 'studentName', 'totalMarks', 'maxPossible', 'percentage', 'status']) &&
+        data.keys().hasOnly([
+          'id', 'studentId', 'studentName', 'rollNo', 'classSec', 'examTermId',
+          'scores', 'subjectMeta', 'totalMarks', 'maxPossible', 'percentage',
+          'gpa', 'grade', 'status', 'rank', 'remarks', 'lastUpdated'
+        ]) &&
+        data.id is string && data.id.size() > 0 && data.id.size() <= 128 &&
+        data.studentId is string && data.studentId.size() > 0 && data.studentId.size() <= 128 &&
+        data.studentName is string && data.studentName.size() > 0 && data.studentName.size() <= 128 &&
+        data.totalMarks is number && data.maxPossible is number && data.percentage is number &&
+        data.status in ['pass', 'fail'];
+    }
+
+    function isValidFeeTransaction(data) {
+      return data.keys().hasAll(['id', 'receiptNo', 'studentId', 'amount', 'status', 'date']) &&
+        data.keys().hasOnly([
+          'id', 'receiptNo', 'studentId', 'studentName', 'classSec', 'category',
+          'amount', 'paymentMethod', 'date', 'status', 'verificationHash',
+          'cashierName', 'notes'
+        ]) &&
+        data.id is string && data.id.size() > 0 && data.id.size() <= 128 &&
+        data.receiptNo is string && data.receiptNo.size() > 0 && data.receiptNo.size() <= 64 &&
+        data.studentId is string && data.studentId.size() > 0 && data.studentId.size() <= 128 &&
+        data.amount is number && data.amount >= 0 &&
+        data.status in ['verified', 'pending', 'flagged'] &&
+        data.date is string && data.date.size() > 0 && data.date.size() <= 64;
+    }
+
+    function isValidAnnouncement(data) {
+      return data.keys().hasAll(['id', 'title', 'content', 'priority', 'timestamp']) &&
+        data.keys().hasOnly([
+          'id', 'title', 'content', 'author', 'role', 'targetAudience',
+          'priority', 'timestamp', 'readCount', 'attachments'
+        ]) &&
+        data.id is string && data.id.size() > 0 && data.id.size() <= 128 &&
+        data.title is string && data.title.size() > 0 && data.title.size() <= 200 &&
+        data.content is string && data.content.size() > 0 && data.content.size() <= 5000 &&
+        data.priority in ['critical', 'academic', 'urgent', 'general'] &&
+        data.timestamp is string && data.timestamp.size() > 0 && data.timestamp.size() <= 64;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['id', 'actorId', 'eventType', 'details', 'severity', 'timestamp']) &&
+        data.keys().hasOnly([
+          'id', 'timestamp', 'actorId', 'actorName', 'actorRole',
+          'eventType', 'details', 'ipAddress', 'severity'
+        ]) &&
+        data.id is string && data.id.size() > 0 && data.id.size() <= 128 &&
+        data.actorId is string && data.actorId.size() > 0 && data.actorId.size() <= 128 &&
+        data.eventType is string && data.eventType.size() > 0 && data.eventType.size() <= 64 &&
+        data.details is string && data.details.size() > 0 && data.details.size() <= 1000 &&
+        data.severity in ['info', 'warning', 'critical'] &&
+        data.timestamp is string && data.timestamp.size() > 0 && data.timestamp.size() <= 64;
+    }
+
+    function isValidCalendarEvent(data) {
+      return data.keys().hasAll(['id', 'title', 'date', 'category']) &&
+        data.keys().hasOnly(['id', 'title', 'description', 'date', 'category']) &&
+        data.id is string && data.id.size() > 0 && data.id.size() <= 128 &&
+        data.title is string && data.title.size() > 0 && data.title.size() <= 200 &&
+        data.date is string && data.date.size() > 0 && data.date.size() <= 32 &&
+        data.category in ['exam', 'holiday', 'event', 'deadline'];
+    }
+
+    function isValidChatGroup(data) {
+      return data.keys().hasAll(['id', 'name', 'memberRoles']) &&
+        data.keys().hasOnly([
+          'id', 'name', 'description', 'memberRoles', 'classSec',
+          'membersCount', 'unreadCount', 'lastMessage'
+        ]) &&
+        data.id is string && data.id.size() > 0 && data.id.size() <= 128 &&
+        data.name is string && data.name.size() > 0 && data.name.size() <= 128 &&
+        data.memberRoles is list && data.memberRoles.size() <= 10;
+    }
+
+    function isValidChatMessage(data) {
+      return data.keys().hasAll(['id', 'groupId', 'senderId', 'senderName', 'text', 'timestamp']) &&
+        data.keys().hasOnly([
+          'id', 'groupId', 'senderId', 'senderName', 'senderRole', 'role', 'text', 'timestamp'
+        ]) &&
+        data.id is string && data.id.size() > 0 && data.id.size() <= 128 &&
+        data.groupId is string && data.groupId.size() > 0 && data.groupId.size() <= 128 &&
+        data.senderId is string && data.senderId.size() > 0 && data.senderId.size() <= 128 &&
+        data.senderName is string && data.senderName.size() > 0 && data.senderName.size() <= 128 &&
+        data.text is string && data.text.size() > 0 && data.text.size() <= 2000 &&
+        data.timestamp is string && data.timestamp.size() > 0 && data.timestamp.size() <= 64;
+    }
+
+    function isValidLecture(data) {
+      return data.keys().hasAll(['id', 'title', 'subject', 'classSec', 'teacherName', 'status']) &&
+        data.keys().hasOnly([
+          'id', 'title', 'subject', 'classSec', 'teacherId', 'teacherName',
+          'date', 'duration', 'recordingType', 'videoUrl', 'youtubeUrl',
+          'description', 'keyPoints', 'resources', 'completedBy', 'aiAnalysis',
+          'quiz', 'quizPassedBy', 'status'
+        ]) &&
+        data.id is string && data.id.size() > 0 && data.id.size() <= 128 &&
+        data.title is string && data.title.size() > 0 && data.title.size() <= 200 &&
+        data.subject is string && data.subject.size() > 0 && data.subject.size() <= 64 &&
+        data.classSec is string && data.classSec.size() > 0 && data.classSec.size() <= 32 &&
+        data.teacherName is string && data.teacherName.size() > 0 && data.teacherName.size() <= 128 &&
+        data.status in ['published', 'draft'];
+    }
+
+    function isValidAssessment(data) {
+      return data.keys().hasAll(['id', 'title', 'subject', 'classSec', 'totalMarks', 'dueDate', 'status']) &&
+        data.keys().hasOnly([
+          'id', 'title', 'subject', 'classSec', 'teacherId', 'teacherName',
+          'type', 'totalMarks', 'passMarks', 'dueDate', 'assignedDate',
+          'description', 'instructions', 'attachments', 'questions', 'submissions', 'status'
+        ]) &&
+        data.id is string && data.id.size() > 0 && data.id.size() <= 128 &&
+        data.title is string && data.title.size() > 0 && data.title.size() <= 200 &&
+        data.subject is string && data.subject.size() > 0 && data.subject.size() <= 64 &&
+        data.classSec is string && data.classSec.size() > 0 && data.classSec.size() <= 32 &&
+        data.totalMarks is number && data.totalMarks > 0 &&
+        data.dueDate is string && data.dueDate.size() > 0 && data.dueDate.size() <= 32 &&
+        data.status in ['active', 'closed', 'draft'];
+    }
+
+    function isValidVaultCredential(data) {
+      return data.keys().hasAll(['id', 'userId', 'siteName', 'loginId', 'password']) &&
+        data.keys().hasOnly([
+          'id', 'userId', 'siteName', 'siteUrl', 'loginId', 'password',
+          'category', 'notes', 'updatedAt'
+        ]) &&
+        data.id is string && data.id.size() > 0 && data.id.size() <= 128 &&
+        data.userId is string && data.userId.size() > 0 && data.userId.size() <= 128 &&
+        data.siteName is string && data.siteName.size() > 0 && data.siteName.size() <= 128 &&
+        data.loginId is string && data.loginId.size() > 0 && data.loginId.size() <= 128 &&
+        data.password is string && data.password.size() > 0 && data.password.size() <= 256;
+    }
+
+    function isValidVaultDocument(data) {
+      return data.keys().hasAll(['id', 'userId', 'title', 'fileName', 'fileData', 'uploadDate']) &&
+        data.keys().hasOnly([
+          'id', 'userId', 'title', 'category', 'fileName', 'fileSize',
+          'fileType', 'fileData', 'uploadDate', 'notes'
+        ]) &&
+        data.id is string && data.id.size() > 0 && data.id.size() <= 128 &&
+        data.userId is string && data.userId.size() > 0 && data.userId.size() <= 128 &&
+        data.title is string && data.title.size() > 0 && data.title.size() <= 200 &&
+        data.fileName is string && data.fileName.size() > 0 && data.fileName.size() <= 256 &&
+        data.fileData is string && data.fileData.size() > 0 && data.fileData.size() <= 950000 &&
+        data.uploadDate is string && data.uploadDate.size() > 0 && data.uploadDate.size() <= 64;
+    }
+
+    function isValidAttendanceRecord(data) {
+      return data.keys().hasAll(['id', 'date', 'classSec', 'records', 'timestamp']) &&
+        data.keys().hasOnly(['id', 'date', 'classSec', 'markedBy', 'markedById', 'records', 'timestamp']) &&
+        data.id is string && data.id.size() > 0 && data.id.size() <= 128 &&
+        data.date is string && data.date.size() > 0 && data.date.size() <= 32 &&
+        data.classSec is string && data.classSec.size() > 0 && data.classSec.size() <= 32 &&
+        data.records is list && data.records.size() <= 200 &&
+        data.timestamp is string && data.timestamp.size() > 0 && data.timestamp.size() <= 64;
+    }
+
+    function isValidSystemConfig(data) {
+      return data.keys().size() > 0 && data.keys().size() <= 20;
+    }
+
+    // Institutional User Profiles (PII protected)
     match /users/{userId} {
-      allow read: if true;
-      allow write: if true;
+      allow get: if isValidId(userId) && isVerified() && (
+        request.auth.uid == userId ||
+        existing().email == request.auth.token.email ||
+        isAdmin()
+      );
+      allow list: if isVerified() && (
+        isAdmin() ||
+        existing().email == request.auth.token.email
+      );
+      allow create: if isValidId(userId) && isVerified() && isValidUser(incoming()) && (
+        isAdmin() ||
+        (incoming().email == request.auth.token.email && incoming().role != 'admin')
+      );
+      allow update: if isValidId(userId) && isVerified() && isValidUser(incoming()) && (
+        isAdmin() ||
+        (
+          existing().email == request.auth.token.email &&
+          incoming().role == existing().role &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'fullName', 'phone', 'avatar', 'lastLogin', 'themePreference', 'gdprConsentDate'
+          ])
+        )
+      );
+      allow delete: if isValidId(userId) && isAdmin();
     }
 
     // Academic Marksheets & Gradebook
     match /grades/{gradeId} {
-      allow read: if true;
-      allow write: if true;
+      allow get: if isValidId(gradeId) && isVerified() && (
+        isStaff() || existing().studentId == request.auth.uid
+      );
+      allow list: if isVerified() && (
+        isStaff() || existing().studentId == request.auth.uid
+      );
+      allow create, update: if isValidId(gradeId) && isStaff() && isValidStudentGrade(incoming());
+      allow delete: if isValidId(gradeId) && isStaff();
     }
 
     // Fee Ledger & Transactions
     match /transactions/{transactionId} {
-      allow read: if true;
-      allow write: if true;
+      allow get: if isValidId(transactionId) && isVerified() && (
+        isFinanceOrAdmin() || existing().studentId == request.auth.uid
+      );
+      allow list: if isVerified() && (
+        isFinanceOrAdmin() || existing().studentId == request.auth.uid
+      );
+      allow create, update: if isValidId(transactionId) && isFinanceOrAdmin() && isValidFeeTransaction(incoming());
+      allow delete: if isValidId(transactionId) && isSuperAdmin();
     }
 
     // Official Announcements & Broadcasts
     match /announcements/{announcementId} {
-      allow read: if true;
-      allow write: if true;
+      allow get: if isValidId(announcementId) && isVerified();
+      allow list: if isVerified() && (
+        isStaff() || existing().targetAudience in ['all', 'students', 'teachers']
+      );
+      allow create, update: if isValidId(announcementId) && isStaff() && isValidAnnouncement(incoming());
+      allow delete: if isValidId(announcementId) && isStaff();
     }
 
     // Security & Operations Audit Logs
     match /audit_logs/{logId} {
-      allow read: if true;
-      allow create: if true;
-      allow update, delete: if isSuperAdmin();
+      allow get: if isValidId(logId) && isFinanceOrAdmin();
+      allow list: if isFinanceOrAdmin();
+      allow create: if isValidId(logId) && isVerified() && isValidAuditLog(incoming());
+      allow update, delete: if isValidId(logId) && isSuperAdmin();
     }
 
     // Academic Almanac & Calendar Events
     match /calendar_events/{eventId} {
-      allow read: if true;
-      allow write: if true;
+      allow get: if isValidId(eventId) && isVerified();
+      allow list: if isVerified() && existing().category in ['exam', 'holiday', 'event', 'deadline'];
+      allow create, update: if isValidId(eventId) && isStaff() && isValidCalendarEvent(incoming());
+      allow delete: if isValidId(eventId) && isStaff();
     }
 
     // Community Forum & Hostel Groups
     match /chat_groups/{groupId} {
-      allow read: if true;
-      allow write: if true;
+      allow get: if isValidId(groupId) && isVerified();
+      allow list: if isVerified() && existing().name is string && existing().name.size() <= 128;
+      allow create, update: if isValidId(groupId) && isStaff() && isValidChatGroup(incoming());
+      allow delete: if isValidId(groupId) && isAdmin();
     }
 
     // Community Forum Chat Messages
     match /chat_messages/{messageId} {
-      allow read: if true;
-      allow write: if true;
+      allow get: if isValidId(messageId) && isVerified();
+      allow list: if isVerified() && existing().groupId is string && existing().groupId.size() <= 128;
+      allow create: if isValidId(messageId) && isVerified() && isValidChatMessage(incoming());
+      allow update: if isValidId(messageId) && isVerified() && isValidChatMessage(incoming()) && (
+        isStaff() ||
+        (existing().senderId == request.auth.uid && incoming().senderId == existing().senderId &&
+         incoming().diff(existing()).affectedKeys().hasOnly(['text']))
+      );
+      allow delete: if isValidId(messageId) && (isStaff() || existing().senderId == request.auth.uid);
     }
 
     // Digital Syllabus Lectures
     match /lectures/{lectureId} {
-      allow read: if true;
-      allow write: if true;
+      allow get: if isValidId(lectureId) && isVerified() && (
+        isStaff() || existing().status == 'published'
+      );
+      allow list: if isVerified() && (
+        isStaff() || existing().status == 'published'
+      );
+      allow create: if isValidId(lectureId) && isStaff() && isValidLecture(incoming());
+      allow update: if isValidId(lectureId) && isVerified() && isValidLecture(incoming()) && (
+        isStaff() ||
+        incoming().diff(existing()).affectedKeys().hasOnly(['completedBy'])
+      );
+      allow delete: if isValidId(lectureId) && isStaff();
     }
 
     // Assessments & Homework Modules
     match /assessments/{assessmentId} {
-      allow read: if true;
-      allow write: if true;
+      allow get: if isValidId(assessmentId) && isVerified() && (
+        isStaff() || existing().status != 'draft'
+      );
+      allow list: if isVerified() && (
+        isStaff() || existing().status != 'draft'
+      );
+      allow create: if isValidId(assessmentId) && isStaff() && isValidAssessment(incoming());
+      allow update: if isValidId(assessmentId) && isVerified() && isValidAssessment(incoming()) && (
+        isStaff() ||
+        incoming().diff(existing()).affectedKeys().hasOnly(['submissions'])
+      );
+      allow delete: if isValidId(assessmentId) && isStaff();
     }
 
-    // Private Vault Credentials
+    // Private Vault Credentials (Owner Only)
     match /vault_credentials/{credId} {
-      allow read, write: if true;
+      allow get: if isValidId(credId) && isVerified() && (
+        existing().userId == request.auth.uid || isAdmin()
+      );
+      allow list: if isVerified() && (
+        existing().userId == request.auth.uid || isAdmin()
+      );
+      allow create: if isValidId(credId) && isVerified() && isValidVaultCredential(incoming()) && (
+        incoming().userId == request.auth.uid || isAdmin()
+      );
+      allow update: if isValidId(credId) && isVerified() && isValidVaultCredential(incoming()) && (
+        (existing().userId == request.auth.uid && incoming().userId == existing().userId) || isAdmin()
+      );
+      allow delete: if isValidId(credId) && isVerified() && (
+        existing().userId == request.auth.uid || isAdmin()
+      );
     }
 
-    // Private Vault PDF Documents
+    // Private Vault PDF Documents (Owner Only)
     match /vault_documents/{docId} {
-      allow read, write: if true;
+      allow get: if isValidId(docId) && isVerified() && (
+        existing().userId == request.auth.uid || isAdmin()
+      );
+      allow list: if isVerified() && (
+        existing().userId == request.auth.uid || isAdmin()
+      );
+      allow create: if isValidId(docId) && isVerified() && isValidVaultDocument(incoming()) && (
+        incoming().userId == request.auth.uid || isAdmin()
+      );
+      allow update: if isValidId(docId) && isVerified() && isValidVaultDocument(incoming()) && (
+        (existing().userId == request.auth.uid && incoming().userId == existing().userId) || isAdmin()
+      );
+      allow delete: if isValidId(docId) && isVerified() && (
+        existing().userId == request.auth.uid || isAdmin()
+      );
     }
 
     // Daily Classroom Attendance Records
     match /attendance/{attendanceId} {
-      allow read, write: if true;
+      allow get: if isValidId(attendanceId) && isVerified();
+      allow list: if isVerified() && (
+        isStaff() || (existing().classSec is string && existing().classSec.size() <= 32)
+      );
+      allow create, update: if isValidId(attendanceId) && isStaff() && isValidAttendanceRecord(incoming());
+      allow delete: if isValidId(attendanceId) && isStaff();
     }
 
     // System Config & Welcome Banner
     match /system_config/{configId} {
-      allow read: if true;
-      allow write: if true;
+      allow get: if isValidId(configId) && isVerified();
+      allow list: if isVerified() && existing().keys().size() > 0;
+      allow create, update: if isValidId(configId) && isStaff() && isValidSystemConfig(incoming());
+      allow delete: if isValidId(configId) && isAdmin();
     }
 
     // Test Connection Verification Document
     match /test/{docId} {
-      allow read: if true;
-      allow write: if true;
+      allow get: if isValidId(docId) && isVerified();
+      allow list, create, update, delete: if false;
     }
   }
 }

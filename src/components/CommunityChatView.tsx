@@ -2,11 +2,7 @@ import React, { useState } from 'react';
 import {
   MessageSquare,
   Send,
-  Users,
   Hash,
-  Smile,
-  Paperclip,
-  CheckCheck,
 } from 'lucide-react';
 import { ChatMessage, ChatGroup, User, ALL_INSTITUTIONAL_CLASSES } from '../types';
 

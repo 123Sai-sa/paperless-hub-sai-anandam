@@ -6,16 +6,11 @@ import {
   Clock,
   AlertCircle,
   Save,
-  Users,
   Search,
   Calendar,
-  Sparkles,
   Download,
-  Filter,
   Check,
   UserCheck,
-  GraduationCap,
-  FileSpreadsheet,
   TrendingUp,
 } from 'lucide-react';
 import { User, AttendanceRecord, AttendanceStudentEntry, ALL_INSTITUTIONAL_CLASSES } from '../types';
@@ -53,7 +48,6 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
   const [selectedDate, setSelectedDate] = useState<string>(todayStr);
   const [searchQuery, setSearchQuery] = useState('');
   const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([]);
-  const [loading, setLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccessNotice, setSaveSuccessNotice] = useState<string | null>(null);
   const [saveErrorNotice, setSaveErrorNotice] = useState<string | null>(null);
@@ -138,7 +132,6 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
   }, [selectedClass, selectedDate, currentUser, users]);
 
   const loadAttendance = async () => {
-    setLoading(true);
     try {
       const records = await sdbmsApi.getAttendance();
       setAttendanceRecords(records);
@@ -185,8 +178,6 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
       }
     } catch (err) {
       console.error('Error loading attendance:', err);
-    } finally {
-      setLoading(false);
     }
   };
 

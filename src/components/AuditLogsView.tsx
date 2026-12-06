@@ -3,12 +3,6 @@ import {
   ShieldAlert,
   Search,
   Download,
-  Clock,
-  UserCheck,
-  AlertTriangle,
-  Info,
-  CheckCircle2,
-  Lock,
 } from 'lucide-react';
 import { AuditLog } from '../types';
 

@@ -3,13 +3,9 @@ import {
   Megaphone,
   PlusCircle,
   Search,
-  Filter,
   Paperclip,
   Trash2,
   Volume2,
-  Calendar,
-  UserCheck,
-  Radio,
 } from 'lucide-react';
 import { Announcement, User } from '../types';
 

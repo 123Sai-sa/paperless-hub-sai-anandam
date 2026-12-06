@@ -3,17 +3,11 @@ import {
   Users,
   UserPlus,
   Search,
-  Filter,
-  Shield,
   CheckCircle,
   XCircle,
   KeyRound,
   Trash2,
   Edit2,
-  Lock,
-  Mail,
-  Phone,
-  GraduationCap,
   Sparkles,
   Copy,
   Eye,
@@ -22,8 +16,6 @@ import {
   X,
   RefreshCw,
   AlertCircle,
-  Download,
-  FileSpreadsheet,
 } from 'lucide-react';
 import { User, UserRole, ALL_INSTITUTIONAL_CLASSES } from '../types';
 
@@ -92,13 +84,6 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
   const [statusSuccessMsg, setStatusSuccessMsg] = useState<string | null>(null);
   const [confirmDeleteUserId, setConfirmDeleteUserId] = useState<string | null>(null);
 
-  // Register Counts
-  const studentCount = users.filter((u) => u.role === 'student').length;
-  const teacherCount = users.filter((u) => u.role === 'teacher').length;
-  const adminCount = users.filter((u) => u.role === 'admin').length;
-  const accountantCount = users.filter((u) => u.role === 'accountant').length;
-  const apaarLinkedCount = users.filter((u) => u.apaarId && u.apaarId.trim().length > 0).length;
-
   const handleToggleStatus = async (user: User) => {
     try {
       setStatusUpdatingId(user.id);
@@ -161,33 +146,6 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
     const pass = `${adj}#${num}!`;
     setFormNewPassword(pass);
     setFormConfirmPassword(pass);
-  };
-
-  const handleExportRegisterCSV = () => {
-    const headers = ['Institutional ID', 'Full Legal Name', 'Role', 'Username', 'Email', 'Phone', 'Class/Section', 'Roll No', 'APAAR ID', 'PEN ID', 'Status'];
-    const rows = filteredUsers.map((u) => [
-      `"${u.id}"`,
-      `"${u.fullName.replace(/"/g, '""')}"`,
-      `"${u.role.toUpperCase()}"`,
-      `"${u.username}"`,
-      `"${u.email}"`,
-      `"${u.phone || ''}"`,
-      `"${u.classSec || ''}"`,
-      `"${u.rollNo || ''}"`,
-      `"${u.apaarId || ''}"`,
-      `"${u.penId || ''}"`,
-      `"${u.status.toUpperCase()}"`,
-    ]);
-
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    const roleLabel = selectedRole === 'all' ? 'All_Institutional_Register' : `${selectedRole.toUpperCase()}_Register`;
-    link.setAttribute('download', `Sri_Sathya_Sai_Anandam_${roleLabel}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
   };
 
   const handleOpenCredentialsModal = (user: User) => {

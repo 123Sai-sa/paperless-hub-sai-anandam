@@ -4,11 +4,8 @@ import {
   PlusCircle,
   Download,
   Printer,
-  ShieldCheck,
   Search,
   CheckCircle2,
-  QrCode,
-  FileCheck,
   Trash2,
   AlertCircle,
   X,
@@ -38,7 +35,7 @@ export const FeeLedgerView: React.FC<FeeLedgerViewProps> = ({
 
   // Form State
   const [formStudentName, setFormStudentName] = useState('Sai Anandam K.');
-  const [formStudentId, setFormStudentId] = useState('u-stud-01');
+  const [formStudentId] = useState('u-stud-01');
   const [formClassSec, setFormClassSec] = useState('Class 10-A');
   const [formCategory, setFormCategory] = useState<FeeTransaction['category']>('Tuition Fee');
   const [formAmount, setFormAmount] = useState('18500');

@@ -1,25 +1,13 @@
 import React, { useState } from 'react';
 import {
   Shield,
-  GraduationCap,
   LogOut,
-  Bell,
   Volume2,
   VolumeX,
-  UserCheck,
   ChevronDown,
-  Lock,
   Sparkles,
   LayoutDashboard,
   Users,
-  BookOpen,
-  CreditCard,
-  Megaphone,
-  ShieldAlert,
-  Calendar,
-  MessageSquare,
-  Settings,
-  BrainCircuit,
   PanelLeft,
   Video,
   FileCheck,
@@ -65,13 +53,13 @@ export const Header: React.FC<HeaderProps> = ({
   activeTab,
   onSelectTab,
   onLogout,
-  onSwitchUserRole,
+  onSwitchUserRole: _onSwitchUserRole,
   onOpenGdprModal,
   onOpenDatabaseModal,
   welcomeBanner,
   soundEnabled,
   onToggleSound,
-  unreadAnnouncementsCount,
+  unreadAnnouncementsCount: _unreadAnnouncementsCount,
   onToggleSlidebar,
   theme,
   onToggleTheme,
@@ -162,22 +150,6 @@ export const Header: React.FC<HeaderProps> = ({
     student: { label: 'Student', bg: 'bg-emerald-500/15', text: 'text-emerald-400', border: 'border-emerald-500/30' },
     accountant: { label: 'Chief Bursar', bg: 'bg-purple-500/15', text: 'text-purple-400', border: 'border-purple-500/30' },
   };
-
-  const navItems: { id: NavigationTab; label: string; icon: any; roles?: UserRole[] }[] = [
-    { id: 'dashboard', label: 'Overview', icon: LayoutDashboard },
-    { id: 'academics', label: 'Gradebook', icon: BookOpen },
-    { id: 'users', label: 'User & ID Management', icon: Users, roles: ['admin', 'teacher'] },
-    { id: 'fees', label: 'Fee Ledger', icon: CreditCard, roles: ['admin', 'accountant', 'student'] },
-    { id: 'announcements', label: 'Announcements', icon: Megaphone },
-    { id: 'audit', label: 'Audit Logs', icon: ShieldAlert, roles: ['admin', 'accountant'] },
-    { id: 'calendar', label: 'Academic Calendar', icon: Calendar },
-    { id: 'chat', label: 'Community Forum', icon: MessageSquare },
-    { id: 'ai-advisor', label: 'AI Diagnostic', icon: BrainCircuit },
-    { id: 'settings', label: 'SecOps Settings', icon: Settings, roles: ['admin'] },
-  ];
-
-  // Filter tabs visible to current user role
-  const visibleNavItems = navItems.filter(item => !item.roles || item.roles.includes(currentUser.role));
 
   return (
     <header className="bg-slate-950 border-b border-slate-800 text-slate-100 sticky top-0 z-40">
