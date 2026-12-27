@@ -7,12 +7,17 @@ import dotenv from 'dotenv';
 dotenv.config();
 
 const app = express();
-const PORT = Number(process.env.PORT) || 3000;
+const portFlagIdx = process.argv.indexOf('--port');
+const cliPort =
+  portFlagIdx !== -1 && process.argv[portFlagIdx + 1]
+    ? Number(process.argv[portFlagIdx + 1])
+    : NaN;
+const PORT = (!Number.isNaN(cliPort) && cliPort > 0 ? cliPort : 0) || Number(process.env.PORT) || 3000;
 const isProduction =
   process.env.NODE_ENV === 'production' ||
-  Boolean(process.env.K_SERVICE) ||
-  process.env.npm_lifecycle_event === 'start' ||
-  path.basename(typeof __filename !== 'undefined' ? __filename : '') === 'server.cjs';
+  (process.env.NODE_ENV !== 'development' &&
+    (process.env.npm_lifecycle_event === 'start' ||
+      path.basename(typeof __filename !== 'undefined' ? __filename : '') === 'server.cjs'));
 
 function getErrorMessage(err: unknown, fallback = 'Internal server error'): string {
   return err instanceof Error ? err.message : fallback;
